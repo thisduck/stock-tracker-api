@@ -62,3 +62,16 @@ export const stockPriceHistory = pgTable(
   },
   (table) => [unique().on(table.stockId, table.date)]
 );
+
+export const stockNotes = pgTable("stock_notes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  stockId: integer("stock_id")
+    .notNull()
+    .references(() => stocks.id, { onDelete: "cascade" }),
+  content: varchar("content", { length: 1000 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});

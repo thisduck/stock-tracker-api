@@ -77,6 +77,10 @@ All endpoints except login require `Authorization: Bearer <token>` header.
 | POST | `/api/auth/login` | Login with email/password, returns JWT |
 | GET | `/api/stocks/search?q=term` | Search stocks by symbol or name |
 | GET | `/api/stocks/:symbol` | Stock detail with price history and stats |
+| GET | `/api/stocks/:symbol/notes` | List current user's notes for a stock |
+| POST | `/api/stocks/:symbol/notes` | Create note (`{ "content": "..." }`) |
+| PUT | `/api/stocks/:symbol/notes/:noteId` | Update note (`{ "content": "..." }`) |
+| DELETE | `/api/stocks/:symbol/notes/:noteId` | Delete a note |
 | GET | `/api/portfolio` | Get user's portfolio stocks + summary |
 | POST | `/api/portfolio/stocks` | Add stock to portfolio (`{ "symbol": "TSLA" }`) |
 | DELETE | `/api/portfolio/stocks/:symbol` | Remove stock from portfolio |
@@ -90,6 +94,7 @@ Defined in `src/db/schema.ts` using Drizzle ORM's `pgTable` helpers:
 - **stocks** - id, symbol, name, sector, current_price, daily_change, daily_change_percent, market_cap, volume, updated_at
 - **portfolio_stocks** - id, user_id, stock_id, added_at (unique on user_id + stock_id)
 - **stock_price_history** - id, stock_id, date, open, high, low, close, volume (unique on stock_id + date)
+- **stock_notes** - id, user_id, stock_id, content, created_at, updated_at
 
 ## Scripts
 
