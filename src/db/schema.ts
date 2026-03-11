@@ -7,6 +7,7 @@ import {
   integer,
   timestamp,
   date,
+  text,
   unique,
 } from "drizzle-orm/pg-core";
 
@@ -61,4 +62,21 @@ export const stockPriceHistory = pgTable(
     volume: bigint("volume", { mode: "number" }).notNull(),
   },
   (table) => [unique().on(table.stockId, table.date)]
+);
+
+export const stockNotes = pgTable(
+  "stock_notes",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    stockId: integer("stock_id")
+      .notNull()
+      .references(() => stocks.id, { onDelete: "cascade" }),
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+  },
+  (table) => [unique().on(table.userId, table.stockId)]
 );

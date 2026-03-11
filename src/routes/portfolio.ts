@@ -2,7 +2,7 @@ import { Router, Response } from "express";
 import { z } from "zod";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "../db/pool";
-import { stocks, portfolioStocks } from "../db/schema";
+import { stocks, portfolioStocks, stockNotes } from "../db/schema";
 import { authenticate, AuthRequest } from "../middleware/auth";
 
 const router = Router();
@@ -26,6 +26,11 @@ router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
         market_cap: stocks.marketCap,
         volume: stocks.volume,
         added_at: portfolioStocks.addedAt,
+        has_note: sql<boolean>`EXISTS (
+          SELECT 1 FROM stock_notes
+          WHERE stock_notes.user_id = ${portfolioStocks.userId}
+          AND stock_notes.stock_id = ${stocks.id}
+        )`,
       })
       .from(portfolioStocks)
       .innerJoin(stocks, eq(stocks.id, portfolioStocks.stockId))
