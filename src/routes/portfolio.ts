@@ -11,6 +11,10 @@ const addStockSchema = z.object({
   symbol: z.string().min(1).max(10),
 });
 
+const updateNoteSchema = z.object({
+  note: z.string().max(2000).nullable(),
+});
+
 // Get user's portfolio
 router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -26,6 +30,7 @@ router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
         market_cap: stocks.marketCap,
         volume: stocks.volume,
         added_at: portfolioStocks.addedAt,
+        note: portfolioStocks.note,
       })
       .from(portfolioStocks)
       .innerJoin(stocks, eq(stocks.id, portfolioStocks.stockId))
@@ -103,6 +108,52 @@ router.post("/stocks", authenticate, async (req: AuthRequest, res: Response) => 
     res.status(201).json({ message: "Stock added to portfolio", stock: { symbol: stock.symbol, name: stock.name } });
   } catch (err) {
     console.error("Add to portfolio error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Update note for a portfolio stock
+router.patch("/stocks/:symbol/note", authenticate, async (req: AuthRequest, res: Response) => {
+  const { symbol } = req.params;
+  const parsed = updateNoteSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+    return;
+  }
+
+  const { note } = parsed.data;
+
+  try {
+    const [stock] = await db
+      .select({ id: stocks.id })
+      .from(stocks)
+      .where(eq(sql`UPPER(${stocks.symbol})`, symbol.toUpperCase()))
+      .limit(1);
+
+    if (!stock) {
+      res.status(404).json({ error: "Stock not found" });
+      return;
+    }
+
+    const updated = await db
+      .update(portfolioStocks)
+      .set({ note })
+      .where(
+        and(
+          eq(portfolioStocks.userId, req.userId!),
+          eq(portfolioStocks.stockId, stock.id)
+        )
+      )
+      .returning({ id: portfolioStocks.id });
+
+    if (updated.length === 0) {
+      res.status(404).json({ error: "Stock not found in portfolio" });
+      return;
+    }
+
+    res.json({ message: "Note updated" });
+  } catch (err) {
+    console.error("Update note error:", err);
     res.status(500).json({ error: "Internal server error" });
   }
 });
