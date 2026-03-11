@@ -11,6 +11,10 @@ const addStockSchema = z.object({
   symbol: z.string().min(1).max(10),
 });
 
+const updateNotesSchema = z.object({
+  notes: z.string().max(5000),
+});
+
 // Get user's portfolio
 router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -26,6 +30,7 @@ router.get("/", authenticate, async (req: AuthRequest, res: Response) => {
         market_cap: stocks.marketCap,
         volume: stocks.volume,
         added_at: portfolioStocks.addedAt,
+        notes: portfolioStocks.notes,
       })
       .from(portfolioStocks)
       .innerJoin(stocks, eq(stocks.id, portfolioStocks.stockId))
@@ -142,6 +147,91 @@ router.delete("/stocks/:symbol", authenticate, async (req: AuthRequest, res: Res
     res.json({ message: "Stock removed from portfolio" });
   } catch (err) {
     console.error("Remove from portfolio error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Get notes for a portfolio stock
+router.get("/stocks/:symbol/notes", authenticate, async (req: AuthRequest, res: Response) => {
+  const { symbol } = req.params;
+
+  try {
+    const [stock] = await db
+      .select({ id: stocks.id })
+      .from(stocks)
+      .where(eq(sql`UPPER(${stocks.symbol})`, symbol.toUpperCase()))
+      .limit(1);
+
+    if (!stock) {
+      res.status(404).json({ error: "Stock not found" });
+      return;
+    }
+
+    const [entry] = await db
+      .select({ notes: portfolioStocks.notes })
+      .from(portfolioStocks)
+      .where(
+        and(
+          eq(portfolioStocks.userId, req.userId!),
+          eq(portfolioStocks.stockId, stock.id)
+        )
+      )
+      .limit(1);
+
+    if (!entry) {
+      res.status(404).json({ error: "Stock not found in portfolio" });
+      return;
+    }
+
+    res.json({ symbol: symbol.toUpperCase(), notes: entry.notes });
+  } catch (err) {
+    console.error("Get notes error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Update notes for a portfolio stock
+router.put("/stocks/:symbol/notes", authenticate, async (req: AuthRequest, res: Response) => {
+  const { symbol } = req.params;
+  const parsed = updateNotesSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+    return;
+  }
+
+  const { notes } = parsed.data;
+
+  try {
+    const [stock] = await db
+      .select({ id: stocks.id })
+      .from(stocks)
+      .where(eq(sql`UPPER(${stocks.symbol})`, symbol.toUpperCase()))
+      .limit(1);
+
+    if (!stock) {
+      res.status(404).json({ error: "Stock not found" });
+      return;
+    }
+
+    const updated = await db
+      .update(portfolioStocks)
+      .set({ notes })
+      .where(
+        and(
+          eq(portfolioStocks.userId, req.userId!),
+          eq(portfolioStocks.stockId, stock.id)
+        )
+      )
+      .returning({ notes: portfolioStocks.notes });
+
+    if (updated.length === 0) {
+      res.status(404).json({ error: "Stock not found in portfolio" });
+      return;
+    }
+
+    res.json({ symbol: symbol.toUpperCase(), notes: updated[0].notes });
+  } catch (err) {
+    console.error("Update notes error:", err);
     res.status(500).json({ error: "Internal server error" });
   }
 });

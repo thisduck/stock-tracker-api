@@ -2,6 +2,7 @@ import {
   pgTable,
   serial,
   varchar,
+  text,
   numeric,
   bigint,
   integer,
@@ -42,6 +43,7 @@ export const portfolioStocks = pgTable(
       .notNull()
       .references(() => stocks.id, { onDelete: "cascade" }),
     addedAt: timestamp("added_at", { withTimezone: true }).defaultNow(),
+    notes: text("notes").default("").notNull(),
   },
   (table) => [unique().on(table.userId, table.stockId)]
 );
