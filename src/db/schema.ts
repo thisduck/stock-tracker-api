@@ -41,6 +41,7 @@ export const portfolioStocks = pgTable(
     stockId: integer("stock_id")
       .notNull()
       .references(() => stocks.id, { onDelete: "cascade" }),
+    notes: varchar("notes", { length: 2000 }),
     addedAt: timestamp("added_at", { withTimezone: true }).defaultNow(),
   },
   (table) => [unique().on(table.userId, table.stockId)]

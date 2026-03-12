@@ -1,0 +1,1 @@
+ALTER TABLE "portfolio_stocks" ADD COLUMN "notes" varchar(2000);
