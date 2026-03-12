@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db, pool } from "./pool";
-import { users, stocks, portfolioStocks, stockPriceHistory } from "./schema";
+import { users, stocks, portfolioStocks, stockPriceHistory, tags, portfolioStockTags } from "./schema";
 import { sql } from "drizzle-orm";
 
 const STOCKS = [
@@ -115,6 +115,31 @@ async function seed() {
         volume BIGINT NOT NULL,
         UNIQUE(stock_id, date)
       )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS tags (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name VARCHAR(50) NOT NULL,
+        color VARCHAR(7) NOT NULL DEFAULT '#6200ea',
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS portfolio_stock_tags (
+        id SERIAL PRIMARY KEY,
+        portfolio_stock_id INTEGER NOT NULL REFERENCES portfolio_stocks(id) ON DELETE CASCADE,
+        tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+        UNIQUE(portfolio_stock_id, tag_id)
+      )
+    `);
+    await db.execute(sql`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'portfolio_stocks' AND column_name = 'notes') THEN
+          ALTER TABLE portfolio_stocks ADD COLUMN notes VARCHAR(2000);
+        END IF;
+      END $$
     `);
 
     console.log("Tables ensured.");

@@ -41,9 +41,34 @@ export const portfolioStocks = pgTable(
     stockId: integer("stock_id")
       .notNull()
       .references(() => stocks.id, { onDelete: "cascade" }),
+    notes: varchar("notes", { length: 2000 }),
     addedAt: timestamp("added_at", { withTimezone: true }).defaultNow(),
   },
   (table) => [unique().on(table.userId, table.stockId)]
+);
+
+export const tags = pgTable("tags", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 50 }).notNull(),
+  color: varchar("color", { length: 7 }).notNull().default("#6200ea"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const portfolioStockTags = pgTable(
+  "portfolio_stock_tags",
+  {
+    id: serial("id").primaryKey(),
+    portfolioStockId: integer("portfolio_stock_id")
+      .notNull()
+      .references(() => portfolioStocks.id, { onDelete: "cascade" }),
+    tagId: integer("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (table) => [unique().on(table.portfolioStockId, table.tagId)]
 );
 
 export const stockPriceHistory = pgTable(
