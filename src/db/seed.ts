@@ -116,6 +116,26 @@ async function seed() {
         UNIQUE(stock_id, date)
       )
     `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS portfolio_stock_notes (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        stock_id INTEGER NOT NULL REFERENCES stocks(id) ON DELETE CASCADE,
+        note TEXT NOT NULL,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        UNIQUE(user_id, stock_id)
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS portfolio_stock_tags (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        stock_id INTEGER NOT NULL REFERENCES stocks(id) ON DELETE CASCADE,
+        tag VARCHAR(50) NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        UNIQUE(user_id, stock_id, tag)
+      )
+    `);
 
     console.log("Tables ensured.");
 
