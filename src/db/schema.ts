@@ -8,6 +8,7 @@ import {
   timestamp,
   date,
   unique,
+  text,
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
@@ -41,6 +42,7 @@ export const portfolioStocks = pgTable(
     stockId: integer("stock_id")
       .notNull()
       .references(() => stocks.id, { onDelete: "cascade" }),
+    notes: text("notes").default(""),
     addedAt: timestamp("added_at", { withTimezone: true }).defaultNow(),
   },
   (table) => [unique().on(table.userId, table.stockId)]
