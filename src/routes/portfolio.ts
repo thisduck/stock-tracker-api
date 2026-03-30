@@ -2,13 +2,17 @@ import { Router, Response } from "express";
 import { z } from "zod";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "../db/pool";
-import { stocks, portfolioStocks } from "../db/schema";
+import { stocks, portfolioStocks, stockNotes } from "../db/schema";
 import { authenticate, AuthRequest } from "../middleware/auth";
 
 const router = Router();
 
 const addStockSchema = z.object({
   symbol: z.string().min(1).max(10),
+});
+
+const addStockNoteSchema = z.object({
+  note: z.string().trim().min(1).max(1000),
 });
 
 // Get user's portfolio
@@ -103,6 +107,86 @@ router.post("/stocks", authenticate, async (req: AuthRequest, res: Response) => 
     res.status(201).json({ message: "Stock added to portfolio", stock: { symbol: stock.symbol, name: stock.name } });
   } catch (err) {
     console.error("Add to portfolio error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// List notes for a stock in user's portfolio context
+router.get("/stocks/:symbol/notes", authenticate, async (req: AuthRequest, res: Response) => {
+  const { symbol } = req.params;
+
+  try {
+    const [stock] = await db
+      .select({ id: stocks.id })
+      .from(stocks)
+      .where(eq(sql`UPPER(${stocks.symbol})`, symbol.toUpperCase()))
+      .limit(1);
+
+    if (!stock) {
+      res.status(404).json({ error: "Stock not found" });
+      return;
+    }
+
+    const notes = await db
+      .select({
+        id: stockNotes.id,
+        note: stockNotes.note,
+        created_at: stockNotes.createdAt,
+      })
+      .from(stockNotes)
+      .where(
+        and(
+          eq(stockNotes.userId, req.userId!),
+          eq(stockNotes.stockId, stock.id)
+        )
+      )
+      .orderBy(sql`${stockNotes.createdAt} DESC`);
+
+    res.json({ notes });
+  } catch (err) {
+    console.error("Stock notes fetch error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Add a note to a stock
+router.post("/stocks/:symbol/notes", authenticate, async (req: AuthRequest, res: Response) => {
+  const parsed = addStockNoteSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+    return;
+  }
+
+  const { symbol } = req.params;
+
+  try {
+    const [stock] = await db
+      .select({ id: stocks.id })
+      .from(stocks)
+      .where(eq(sql`UPPER(${stocks.symbol})`, symbol.toUpperCase()))
+      .limit(1);
+
+    if (!stock) {
+      res.status(404).json({ error: "Stock not found" });
+      return;
+    }
+
+    const [created] = await db
+      .insert(stockNotes)
+      .values({
+        userId: req.userId!,
+        stockId: stock.id,
+        note: parsed.data.note,
+      })
+      .returning({
+        id: stockNotes.id,
+        note: stockNotes.note,
+        created_at: stockNotes.createdAt,
+      });
+
+    res.status(201).json({ note: created });
+  } catch (err) {
+    console.error("Add stock note error:", err);
     res.status(500).json({ error: "Internal server error" });
   }
 });

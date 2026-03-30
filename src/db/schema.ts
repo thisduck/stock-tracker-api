@@ -2,6 +2,7 @@ import {
   pgTable,
   serial,
   varchar,
+  text,
   numeric,
   bigint,
   integer,
@@ -62,3 +63,15 @@ export const stockPriceHistory = pgTable(
   },
   (table) => [unique().on(table.stockId, table.date)]
 );
+
+export const stockNotes = pgTable("stock_notes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  stockId: integer("stock_id")
+    .notNull()
+    .references(() => stocks.id, { onDelete: "cascade" }),
+  note: text("note").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
