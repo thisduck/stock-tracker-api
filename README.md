@@ -1,5 +1,7 @@
 # Stock Tracker API
 
+Hello World
+
 Node.js backend API for the Stock Tracker demo app. Express + TypeScript + PostgreSQL + Drizzle ORM.
 
 ## Tech Stack
