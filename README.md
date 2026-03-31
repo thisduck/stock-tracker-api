@@ -126,3 +126,5 @@ npx drizzle-kit studio      # Open Drizzle Studio (visual DB browser)
 - Setup is fully automated and idempotent. Running `npm run db:setup` multiple times is safe -- it creates the database if missing, creates tables if missing, and won't duplicate data.
 - All stock data is fake/randomized. No external APIs are called.
 - JWT tokens expire after 24 hours.
+
+bye bye world initial-one-repo,-later-other-repo-1774929749313 stock-tracker-api
